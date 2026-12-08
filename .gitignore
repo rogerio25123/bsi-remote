@@ -1,0 +1,10 @@
+# Dados do servidor (chaves privadas!) e artefatos
+server/data/
+server/.env
+server/downloads/
+backups/
+/dist/
+/out/
+*.pfx
+*.p12
+__pycache__/

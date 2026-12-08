@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Código-fonte e licenciamento — BSI Remote</title>
+  <meta name="theme-color" content="#0B1730">
+  <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="/" aria-label="BSI Remote — página inicial">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg>
+        </span>
+        <span>BSI Remote</span>
+      </a>
+      <nav class="nav"><a href="/">Voltar ao download</a></nav>
+    </div>
+  </header>
+
+  <main class="section">
+    <div class="container doc">
+      <h1>Código-fonte e licenciamento</h1>
+      <p>O <strong>BSI Remote</strong> é uma obra derivada do <a href="https://github.com/rustdesk/rustdesk" rel="noopener">RustDesk</a>,
+        software livre de acesso remoto © Purslane Tech Pte. Ltd. e colaboradores, licenciado sob a
+        <a href="https://www.gnu.org/licenses/agpl-3.0.html" rel="noopener">GNU Affero General Public License v3.0 (AGPL-3.0)</a>.
+        As modificações feitas pela BSI Tecnologia são distribuídas sob a mesma licença.</p>
+
+      <h2>Onde obter o código-fonte</h2>
+      <table>
+        <tr><th>Componente</th><th>Código-fonte</th><th>Licença</th></tr>
+        <tr><td>BSI Remote (personalização, scripts de build, instalador, servidor e esta página)</td>
+            <td><a href="https://github.com/rogerio25123/bsi-remote" rel="noopener">github.com/rogerio25123/bsi-remote</a></td><td>AGPL-3.0</td></tr>
+        <tr><td>RustDesk (aplicativo base, versão indicada em cada release)</td>
+            <td><a href="https://github.com/rustdesk/rustdesk" rel="noopener">github.com/rustdesk/rustdesk</a></td><td>AGPL-3.0</td></tr>
+        <tr><td>RustDesk Server OSS (hbbs/hbbr)</td>
+            <td><a href="https://github.com/rustdesk/rustdesk-server" rel="noopener">github.com/rustdesk/rustdesk-server</a></td><td>AGPL-3.0</td></tr>
+      </table>
+      <p class="small">Cada versão publicada do BSI Remote informa a tag exata do RustDesk usada como base
+        (veja <a href="/download/version.json">version.json</a>). O código correspondente de cada executável
+        é obtido aplicando o script <code>client/apply_branding.py</code> do repositório BSI Remote sobre essa tag.
+        Também enviamos o código-fonte completo, sem custo, a quem solicitar pelo nosso suporte.</p>
+
+      <h2>O que a BSI Tecnologia modificou</h2>
+      <ul class="list">
+        <li>Nome, ícones, logotipo e cores do aplicativo (identidade da BSI Tecnologia).</li>
+        <li>Endereço e chave pública do servidor próprio da BSI embutidos no aplicativo.</li>
+        <li>Painel simplificado para o cliente (copiar ID/senha, enviar pelo WhatsApp).</li>
+        <li>Perfis “Cliente” (somente receber conexões) e “Técnico” (somente iniciar conexões).</li>
+      </ul>
+      <p>Nenhuma funcionalidade exclusiva da versão comercial RustDesk Pro foi incorporada.</p>
+
+      <h2>Marcas</h2>
+      <p>“RustDesk” é marca de seus respectivos titulares. O BSI Remote não é um produto oficial do RustDesk
+        e não é endossado por seus mantenedores. Os componentes de terceiros mantêm suas próprias licenças
+        (MIT, Apache-2.0, BSD, LGPL e outras), indicadas no código-fonte do RustDesk.</p>
+
+      <h2>Garantia</h2>
+      <p>Este programa é distribuído na esperança de que seja útil, mas SEM NENHUMA GARANTIA, conforme os termos da AGPL-3.0.</p>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner"><p>© BSI Tecnologia · Manaus — AM · <a href="/">suporte.bsitecnologia.com.br</a></p></div>
+  </footer>
+</body>
+</html>

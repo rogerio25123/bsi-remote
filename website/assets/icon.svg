@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="BSI Remote">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2563EB"/>
+      <stop offset="1" stop-color="#06B6D4"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" rx="224" fill="url(#g)"/>
+  <rect x="222" y="262" width="580" height="384" rx="40" fill="none" stroke="#fff" stroke-width="52"/>
+  <rect x="470" y="672" width="84" height="100" rx="8" fill="#fff"/>
+  <rect x="344" y="752" width="336" height="56" rx="28" fill="#fff"/>
+  <path d="M420 330v250l62-60 48 100 42-20-48-98h86z" fill="#fff"/>
+</svg>

@@ -1,0 +1,27 @@
+﻿BSI Remote — Suporte remoto da BSI Tecnologia
+
+COMO FUNCIONA
+- Ao abrir o BSI Remote, aparecem o seu ID e uma senha temporária.
+- Informe esses dados apenas ao técnico da BSI Tecnologia que está atendendo você.
+- Uma janela pede a sua autorização antes de qualquer acesso, e mostra
+  enquanto a sessão estiver ativa. Você pode encerrar a qualquer momento.
+
+O QUE SERÁ INSTALADO
+- O aplicativo BSI Remote em "Arquivos de Programas".
+- O serviço "BSI-Remote" do Windows, para o atendimento funcionar também na
+  tela de login e em janelas de administrador (UAC).
+- Para desinstalar: Configurações > Aplicativos > BSI-Remote > Desinstalar.
+
+Prefere não instalar nada? Use a versão portátil (BSI-Remote-Cliente.exe),
+disponível em https://suporte.bsitecnologia.com.br
+
+PRIVACIDADE (LGPD)
+- A conexão é criptografada de ponta a ponta.
+- A BSI Tecnologia não grava a sua tela nem armazena o conteúdo das sessões.
+- O servidor registra apenas dados técnicos necessários para a conexão
+  (ID do computador e endereço IP), mantidos pelo tempo mínimo necessário.
+
+LICENÇA
+O BSI Remote é baseado no RustDesk (https://github.com/rustdesk/rustdesk),
+software livre licenciado sob a GNU AGPL-3.0. O código-fonte correspondente
+está disponível em https://suporte.bsitecnologia.com.br/codigo-fonte

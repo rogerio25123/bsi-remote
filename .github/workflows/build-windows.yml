@@ -1,0 +1,317 @@
+# BSI Remote — build Windows x64 (Cliente, Técnico, Setup)
+#
+# Compila o RustDesk oficial (tag em client/build.env) com a personalização
+# BSI aplicada por client/apply_branding.py. Replica o job oficial
+# "build-for-windows-flutter" do RustDesk (mesmas versões de Rust/Flutter/
+# vcpkg/LLVM), sem as etapas de assinatura/publicação próprias deles.
+#
+# Disparo: manual (Actions > Run workflow) ou push de tag v* (gera Release).
+# Assinatura digital (opcional): secrets WINDOWS_PFX_BASE64 + WINDOWS_PFX_PASSWORD.
+
+name: build-windows
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+env:
+  # Mesmas versões do flutter-build.yml do RustDesk 1.5.5
+  RUST_VERSION: "1.75"
+  LLVM_VERSION: "15.0.6"
+  FLUTTER_VERSION: "3.24.5"
+  BRIDGE_FLUTTER_VERSION: "3.22.3"
+  CARGO_EXPAND_VERSION: "1.0.95"
+  FLUTTER_RUST_BRIDGE_VERSION: "1.80.1"
+  VCPKG_COMMIT_ID: "9e593bb18ea69cc5095e012465dcd675a822ed0d"
+  # Engine Flutter corrigida pelo RustDesk (flutter/flutter#155685) + hash
+  RUSTDESK_ENGINE_URL: "https://github.com/rustdesk/engine/releases/download/main/windows-x64-release.zip"
+  RUSTDESK_ENGINE_SHA256: "ec8cabf36ee4ff24c8d98de25b00e70781eb03876265aee84d0fe554a110036e"
+  USBMMIDD_SHA256: "629b51e9944762bae73948171c65d09a79595cf4c771a82ebc003fbba5b24f51"
+
+jobs:
+  # --------------------------------------------------------------------------
+  bridge:
+    name: flutter_rust_bridge
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: bsi, persist-credentials: false }
+
+      - name: Ler client/build.env
+        run: grep -E '^[A-Z_]+=' bsi/client/build.env >> "$GITHUB_ENV"
+
+      - uses: actions/checkout@v4
+        with:
+          repository: rustdesk/rustdesk
+          ref: ${{ env.RUSTDESK_TAG }}
+          path: rustdesk
+          submodules: recursive
+          persist-credentials: false
+
+      - name: Dependências
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y clang cmake curl gcc git g++ libclang-dev libgtk-3-dev \
+            llvm-dev nasm ninja-build pkg-config wget
+
+      - uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # v1
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+          targets: x86_64-unknown-linux-gnu
+          components: rustfmt
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.BRIDGE_FLUTTER_VERSION }}
+
+      - name: Gerar bridge
+        working-directory: rustdesk
+        run: |
+          cargo install cargo-expand --version ${{ env.CARGO_EXPAND_VERSION }} --locked
+          cargo install flutter_rust_bridge_codegen --version ${{ env.FLUTTER_RUST_BRIDGE_VERSION }} --features "uuid" --locked
+          sed -i -e 's/extended_text: 14.0.0/extended_text: 13.0.0/g' flutter/pubspec.yaml
+          git apply .github/patches/flutter_3.22_bridge_pubspec.lock.diff
+          (cd flutter && flutter pub get --enforce-lockfile)
+          ~/.cargo/bin/flutter_rust_bridge_codegen --rust-input ./src/flutter_ffi.rs \
+            --dart-output ./flutter/lib/generated_bridge.dart \
+            --c-output ./flutter/macos/Runner/bridge_generated.h
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bridge
+          path: |
+            rustdesk/src/bridge_generated.rs
+            rustdesk/src/bridge_generated.io.rs
+            rustdesk/flutter/lib/generated_bridge.dart
+            rustdesk/flutter/lib/generated_bridge.freezed.dart
+
+  # --------------------------------------------------------------------------
+  build:
+    name: ${{ matrix.profile }}
+    needs: bridge
+    runs-on: windows-2022
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { profile: cliente, app: BSI-Remote, out: BSI-Remote-Cliente.exe }
+          - { profile: tecnico, app: BSI-Remote-Tecnico, out: BSI-Remote-Tecnico.exe }
+    env:
+      VCPKG_BINARY_SOURCES: "clear;files,C:/vcpkg-bincache,readwrite"
+      WINDOWS_PFX_BASE64: ${{ secrets.WINDOWS_PFX_BASE64 }}
+      WINDOWS_PFX_PASSWORD: ${{ secrets.WINDOWS_PFX_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: bsi, persist-credentials: false }
+
+      - name: Ler client/build.env
+        shell: bash
+        run: grep -E '^[A-Z_]+=' bsi/client/build.env | tr -d '\r' >> "$GITHUB_ENV"
+
+      - uses: actions/checkout@v4
+        with:
+          repository: rustdesk/rustdesk
+          ref: ${{ env.RUSTDESK_TAG }}
+          path: rustdesk
+          submodules: recursive
+          persist-credentials: false
+
+      - uses: actions/download-artifact@v4
+        with: { name: bridge, path: rustdesk }
+
+      - name: Aplicar personalização BSI (${{ matrix.profile }})
+        run: python bsi/client/apply_branding.py rustdesk --profile ${{ matrix.profile }} --host "$env:BSI_HOST" --pubkey "$env:BSI_PUBKEY" --whatsapp "$env:BSI_WHATSAPP"
+
+      - uses: KyleMayes/install-llvm-action@ebc0426251bc40c7cd31162802432c68818ab8f0 # v2.0.9
+        with: { version: "${{ env.LLVM_VERSION }}" }
+
+      - uses: subosito/flutter-action@2783a3f08e1baf891508463f8c6653c258246225 # v2.12.0
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          architecture: x64
+
+      - name: Engine Flutter do RustDesk (correção de travamento)
+        run: |
+          flutter precache --windows
+          Invoke-WebRequest -Uri $env:RUSTDESK_ENGINE_URL -OutFile engine.zip
+          if ((Get-FileHash engine.zip -Algorithm SHA256).Hash -ne $env:RUSTDESK_ENGINE_SHA256) { throw 'engine.zip: SHA-256 divergente' }
+          Expand-Archive engine.zip -DestinationPath engine
+          $root = Split-Path (Split-Path (Get-Command flutter).Source)
+          Move-Item -Force engine/* "$root/bin/cache/artifacts/engine/windows-x64-release/"
+
+      - name: Patch do Flutter (dropdown)
+        shell: bash
+        run: |
+          FLUTTER_ROOT=$(dirname "$(dirname "$(which flutter)")")
+          cp rustdesk/.github/patches/flutter_3.24.4_dropdown_menu_enableFilter.diff "$FLUTTER_ROOT/"
+          cd "$FLUTTER_ROOT" && git apply flutter_3.24.4_dropdown_menu_enableFilter.diff
+
+      - name: flutter pub get
+        working-directory: rustdesk/flutter
+        run: flutter pub get --enforce-lockfile
+
+      - uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # v1
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+          targets: x86_64-pc-windows-msvc
+          components: rustfmt
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rustdesk
+          key: ${{ matrix.profile }}
+
+      - uses: lukka/run-vcpkg@b1a0dd252f06b9e25b3c022a9a03bd7a427fb6a2 # v11
+        with:
+          vcpkgDirectory: C:\vcpkg
+          vcpkgGitCommitId: ${{ env.VCPKG_COMMIT_ID }}
+          doNotCache: true
+
+      - name: Cache binário do vcpkg
+        uses: actions/cache@v4
+        with:
+          path: C:/vcpkg-bincache
+          key: vcpkg-x64-windows-static-${{ env.VCPKG_COMMIT_ID }}-${{ hashFiles('rustdesk/vcpkg.json') }}
+          restore-keys: vcpkg-x64-windows-static-${{ env.VCPKG_COMMIT_ID }}-
+
+      - name: Dependências vcpkg
+        shell: bash
+        working-directory: rustdesk
+        env:
+          VCPKG_DEFAULT_HOST_TRIPLET: x64-windows-static
+        run: |
+          mkdir -p C:/vcpkg-bincache
+          $VCPKG_ROOT/vcpkg install --triplet x64-windows-static --x-install-root="$VCPKG_ROOT/installed"
+
+      - name: Compilar
+        working-directory: rustdesk
+        run: |
+          python .\build.py --portable --flutter --skip-portable-pack --hwcodec --vram
+          New-Item -ItemType Directory -Force ..\dist | Out-Null
+          Move-Item flutter/build/windows/x64/runner/Release ..\dist\app
+          # O RustDesk espera o executável com o nome do aplicativo (= APP_NAME)
+          Rename-Item ..\dist\app\rustdesk.exe "${{ matrix.app }}.exe"
+          Copy-Item LICENCE ..\dist\app\LICENSE-AGPL-3.0.txt
+          Copy-Item BSI-NOTICE.md ..\dist\app\AVISOS-LEGAIS.md
+          # Driver de monitor virtual (mesmo pacote do build oficial)
+          Invoke-WebRequest -Uri https://github.com/rustdesk-org/rdev/releases/download/usbmmidd_v2/usbmmidd_v2.zip -OutFile usbmmidd_v2.zip
+          if ((Get-FileHash usbmmidd_v2.zip -Algorithm SHA256).Hash -ne $env:USBMMIDD_SHA256) { throw 'usbmmidd_v2.zip: SHA-256 divergente' }
+          Expand-Archive usbmmidd_v2.zip -DestinationPath .
+          Remove-Item -Recurse usbmmidd_v2\Win32
+          Remove-Item usbmmidd_v2\deviceinstaller64.exe, usbmmidd_v2\deviceinstaller.exe, usbmmidd_v2\usbmmidd.bat
+          Move-Item usbmmidd_v2 ..\dist\app\
+
+      - name: Verificar versão/execução
+        run: |
+          $v = (& ".\dist\app\${{ matrix.app }}.exe" --version | Out-String).Trim()
+          Write-Host "versão reportada: $v"
+          if (-not $v) { throw 'executável não respondeu a --version' }
+
+      - name: Assinar binários internos (opcional)
+        run: bsi/installers/sign.ps1 -Path dist/app
+
+      - name: Gerar executável portátil (arquivo único)
+        shell: bash
+        run: |
+          res=$(find rustdesk -name Runner.res | head -1)
+          [ -n "$res" ] && cp "$res" rustdesk/libs/portable/Runner.res
+          sed -i '/dpiAware/d' rustdesk/res/manifest.xml
+          cd rustdesk/libs/portable
+          pip3 install -r requirements.txt
+          python3 ./generate.py -f ../../../dist/app/ -o . -e "../../../dist/app/${{ matrix.app }}.exe"
+          cd ../../..
+          mkdir -p out
+          mv rustdesk/target/release/rustdesk-portable-packer.exe "out/${{ matrix.out }}"
+
+      - name: Assinar executável portátil (opcional)
+        run: bsi/installers/sign.ps1 -Path out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: exe-${{ matrix.profile }}
+          path: out/${{ matrix.out }}
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        if: matrix.profile == 'cliente'
+        with:
+          name: dist-cliente
+          path: dist/app
+          if-no-files-found: error
+
+  # --------------------------------------------------------------------------
+  setup:
+    name: instalador
+    needs: build
+    runs-on: windows-2022
+    env:
+      WINDOWS_PFX_BASE64: ${{ secrets.WINDOWS_PFX_BASE64 }}
+      WINDOWS_PFX_PASSWORD: ${{ secrets.WINDOWS_PFX_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: bsi, persist-credentials: false }
+
+      - name: Ler client/build.env
+        shell: bash
+        run: grep -E '^[A-Z_]+=' bsi/client/build.env | tr -d '\r' >> "$GITHUB_ENV"
+
+      - uses: actions/download-artifact@v4
+        with: { name: dist-cliente, path: dist-cliente }
+
+      - uses: actions/download-artifact@v4
+        with: { pattern: exe-*, path: out, merge-multiple: true }
+
+      - name: Inno Setup
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress; }
+          & $iscc /Qp "/DAppVersion=$env:BSI_VERSION" "/DSourceDir=$PWD\dist-cliente" "/DOutputDir=$PWD\out" "/DBrandingDir=$PWD\bsi\branding\out" bsi\installers\bsi-remote-setup.iss
+          if ($LASTEXITCODE -ne 0) { throw "ISCC falhou ($LASTEXITCODE)" }
+
+      - name: Assinar instalador (opcional)
+        run: bsi/installers/sign.ps1 -Path out -Filter BSI-Remote-Setup.exe
+
+      - name: Checksums e version.json
+        shell: bash
+        run: |
+          cd out
+          sha256sum BSI-Remote-*.exe > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          python3 - <<EOF
+          import json, os, datetime
+          files = {f: os.path.getsize(f) for f in sorted(os.listdir('.')) if f.endswith('.exe')}
+          sums = dict(reversed(l.split()) for l in open('SHA256SUMS.txt'))
+          json.dump({"version": os.environ["BSI_VERSION"], "rustdesk": os.environ["RUSTDESK_TAG"],
+                     "date": datetime.date.today().isoformat(),
+                     "files": {f: {"size": s, "sha256": sums[f]} for f, s in files.items()}},
+                    open("version.json", "w"), indent=2)
+          EOF
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bsi-remote-${{ env.BSI_VERSION }}-windows-x64
+          path: out/*
+          if-no-files-found: error
+
+  # --------------------------------------------------------------------------
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: setup
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { pattern: bsi-remote-*, path: out, merge-multiple: true }
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: out/*
+          body: |
+            BSI Remote ${{ github.ref_name }} — Windows 10/11 x64.
+            Baseado no RustDesk (AGPL-3.0). Verifique os arquivos com SHA256SUMS.txt.

@@ -1,0 +1,72 @@
+# BSI Remote — servidor próprio (RustDesk Server OSS: hbbs + hbbr)
+#
+# hbbs  = servidor de identificação/rendezvous (ID, NAT traversal, P2P)
+# hbbr  = servidor de retransmissão (relay), usado só quando o P2P falha
+# web   = Nginx servindo a página de download (somente em 127.0.0.1; o
+#         proxy reverso com HTTPS fica no Apache/Nginx do host)
+#
+# Portas públicas (abrir no firewall):
+#   21115/tcp  hbbs  teste de tipo de NAT
+#   21116/tcp  hbbs  registro de ID / conexão
+#   21116/udp  hbbs  registro de ID / hole punching (P2P)
+#   21117/tcp  hbbr  relay
+# NÃO expostas: 21118/21119 (só para cliente web, não usado), 21114 (API Pro).
+
+name: bsi-remote
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  rustdesk:
+    image: rustdesk/rustdesk-server-s6:${RUSTDESK_SERVER_VERSION:-1.1.16}
+    container_name: bsi-remote-server
+    # Rede do host: preserva o IP real dos clientes (necessário para o
+    # hole punching P2P) e evita o docker-proxy/NAT do Docker no UDP.
+    network_mode: host
+    environment:
+      RELAY: "${PUBLIC_HOST}:21117"
+      # "1" = hbbs/hbbr exigem a chave pública: só clientes BSI Remote
+      # (com a chave embutida) conseguem usar este servidor.
+      ENCRYPTED_ONLY: "1"
+      TZ: America/Manaus
+    volumes:
+      # Chaves (id_ed25519 / id_ed25519.pub) e banco sqlite de pares
+      - ./data:/data
+    restart: unless-stopped
+    mem_limit: ${RUSTDESK_MEM_LIMIT:-256m}
+    cpus: ${RUSTDESK_CPUS:-1.0}
+    pids_limit: 256
+    security_opt:
+      - no-new-privileges:true
+    logging: *logging
+    # A imagem s6 já traz HEALTHCHECK (verifica os processos hbbs e hbbr).
+
+  web:
+    image: nginx:${NGINX_VERSION:-1.28-alpine}
+    container_name: bsi-remote-web
+    ports:
+      - "127.0.0.1:${WEB_LOCAL_PORT:-7061}:8080"
+    volumes:
+      - ../website:/usr/share/nginx/html:ro
+      - ./downloads:/usr/share/nginx/downloads:ro
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    restart: unless-stopped
+    mem_limit: 64m
+    cpus: 0.5
+    read_only: true
+    tmpfs:
+      - /var/cache/nginx
+      - /var/run
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    logging: *logging
