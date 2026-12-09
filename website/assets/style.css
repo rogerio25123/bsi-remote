@@ -148,6 +148,16 @@ code { font-size: .9em; background: var(--gray-100); color: var(--graphite); pad
 .dl:hover { border-color: var(--blue); color: var(--text); }
 .dl span { font-size: .875rem; color: var(--muted); }
 .unavailable { opacity: .55; pointer-events: none; }
+/* Página /downloads/ */
+.dl-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.2rem; }
+@media (max-width: 900px) { .dl-grid { grid-template-columns: 1fr; } }
+.dl-card { display: flex; flex-direction: column; gap: .8rem; }
+.dl-card h2 { margin: 0; font-size: 1.35rem; }
+.dl-card > p:not(.dl-meta) { flex: 1; }
+.dl-tag { align-self: flex-start; padding: .2rem .65rem; border-radius: 999px; font-size: .78rem; font-weight: 700; background: rgba(37, 99, 235, .1); color: var(--blue); }
+.dl-tag-tec { background: rgba(6, 182, 212, .12); color: #0E7490; }
+.dl-btn strong { font-weight: 700; }
+.dl-meta { word-break: break-all; font-family: ui-monospace, Consolas, monospace; font-size: .75rem; }
 .contact { display: flex; align-items: center; justify-content: space-between; gap: 2rem; flex-wrap: wrap; }
 .contact p { color: rgba(255, 255, 255, .75); margin: 0; }
 .contact-actions { display: flex; gap: .8rem; flex-wrap: wrap; }

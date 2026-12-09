@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Downloads — BSI Remote | BSI Tecnologia</title>
+  <meta name="description" content="Baixe o BSI Remote: versão portátil para atendimento, instalador para acesso não supervisionado e versão para técnicos.">
+  <meta name="theme-color" content="#0B1730">
+  <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
+  <link rel="alternate icon" href="/favicon.ico">
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="/assets/style.css">
+  <script src="/assets/app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#conteudo">Pular para o conteúdo</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="/" aria-label="BSI Remote — página inicial">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg>
+        </span>
+        <span>BSI Remote</span>
+      </a>
+      <nav class="nav" aria-label="Navegação">
+        <a href="/">Início</a>
+        <a href="#verificacao">Verificação</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="conteudo">
+    <section class="section">
+      <div class="container">
+        <h1>Downloads</h1>
+        <p class="section-lead">Versão <strong id="v-version">—</strong> · publicada em <span id="v-date">—</span> · Windows 10 e 11 (64 bits)</p>
+
+        <div class="dl-grid" id="downloads">
+          <article class="card dl-card">
+            <span class="dl-tag">Clientes</span>
+            <h2>Portátil</h2>
+            <p>Para atendimento imediato. Não precisa instalar: abra, informe o ID e a senha temporária ao técnico.</p>
+            <a class="btn btn-primary dl-btn" href="/download/BSI-Remote-Cliente.exe" data-file="BSI-Remote-Cliente.exe" download>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 21h16"/></svg>
+              <strong>BSI-Remote-Cliente.exe</strong>
+            </a>
+            <p class="dl-meta small" data-meta="BSI-Remote-Cliente.exe">—</p>
+          </article>
+
+          <article class="card dl-card">
+            <span class="dl-tag">Clientes</span>
+            <h2>Instalador</h2>
+            <p>Instala como serviço do Windows. Permite acesso não supervisionado com senha permanente (opcional, definida na instalação).</p>
+            <a class="btn btn-primary dl-btn" href="/download/BSI-Remote-Setup.exe" data-file="BSI-Remote-Setup.exe" download>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 21h16"/></svg>
+              <strong>BSI-Remote-Setup.exe</strong>
+            </a>
+            <p class="dl-meta small" data-meta="BSI-Remote-Setup.exe">—</p>
+          </article>
+
+          <article class="card dl-card">
+            <span class="dl-tag dl-tag-tec">Equipe BSI</span>
+            <h2>Técnico</h2>
+            <p>Para os técnicos da BSI: inicia conexões, com recentes, favoritos e várias sessões. Não recebe conexões.</p>
+            <a class="btn btn-primary dl-btn" href="/download/BSI-Remote-Tecnico.exe" data-file="BSI-Remote-Tecnico.exe" download>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 21h16"/></svg>
+              <strong>BSI-Remote-Tecnico.exe</strong>
+            </a>
+            <p class="dl-meta small" data-meta="BSI-Remote-Tecnico.exe">—</p>
+          </article>
+        </div>
+
+        <div id="verificacao" class="note">
+          O Windows pode exibir o aviso “O Windows protegeu o computador”: clique em <em>Mais informações</em> e depois em <em>Executar assim mesmo</em>.
+          Para conferir a autenticidade, compare o SHA-256 com a lista oficial
+          (<a href="/download/SHA256SUMS.txt">SHA256SUMS.txt</a>). No PowerShell: <code>Get-FileHash .\BSI-Remote-Cliente.exe</code>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>© <span id="year">2026</span> BSI Tecnologia · Manaus — AM · <a href="/">suporte.bsitecnologia.com.br</a></p>
+      <p class="small">Baseado no <a href="https://github.com/rustdesk/rustdesk" rel="noopener">RustDesk</a> (GNU AGPL-3.0) ·
+        <a href="/codigo-fonte/">Código-fonte e licenciamento</a></p>
+    </div>
+  </footer>
+</body>
+</html>
