@@ -150,6 +150,12 @@ def main() -> None:
               f'LegalCopyright = "{COPYRIGHT}"\nCompanyName = "BSI Tecnologia"')
     p.replace("Cargo.toml", 'ProductName = "RustDesk"\nFileDescription = "RustDesk Remote Desktop"\nOriginalFilename = "rustdesk.exe"',
               f'ProductName = "BSI Remote"\nFileDescription = "{description}"\nOriginalFilename = "{app_name}.exe"')
+    # Empacotador portátil (o .exe de arquivo único que o cliente baixa)
+    p.replace("libs/portable/Cargo.toml",
+              'LegalCopyright = "Copyright © 2026 Purslane Tech Pte. Ltd. All rights reserved."\n'
+              'ProductName = "RustDesk"\nOriginalFilename = "rustdesk.exe"\nFileDescription = "RustDesk Remote Desktop"',
+              f'LegalCopyright = "{COPYRIGHT}"\nCompanyName = "BSI Tecnologia"\n'
+              f'ProductName = "BSI Remote"\nOriginalFilename = "{app_name}.exe"\nFileDescription = "{description}"')
     rc = "flutter/windows/runner/Runner.rc"
     p.replace(rc, 'VALUE "CompanyName", "Purslane Tech Pte. Ltd." "\\0"', 'VALUE "CompanyName", "BSI Tecnologia" "\\0"')
     p.replace(rc, 'VALUE "FileDescription", "RustDesk Remote Desktop" "\\0"', f'VALUE "FileDescription", "{description}" "\\0"')
