@@ -286,7 +286,7 @@ jobs:
           python3 - <<EOF
           import json, os, datetime
           files = {f: os.path.getsize(f) for f in sorted(os.listdir('.')) if f.endswith('.exe')}
-          sums = dict(reversed(l.split()) for l in open('SHA256SUMS.txt'))
+          sums = {l.split()[1].lstrip('*'): l.split()[0] for l in open('SHA256SUMS.txt') if l.strip()}
           json.dump({"version": os.environ["BSI_VERSION"], "rustdesk": os.environ["RUSTDESK_TAG"],
                      "date": datetime.date.today().isoformat(),
                      "files": {f: {"size": s, "sha256": sums[f]} for f, s in files.items()}},
